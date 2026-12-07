@@ -25,7 +25,8 @@
         {
           "locationWhenInUsePermission": "OKU Assist uses your location to show places near you on the map."
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "ios": {
       "supportsTablet": false

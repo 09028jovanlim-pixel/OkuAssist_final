@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import { Camera, GeoJSONSource, Layer, Map as MapView, Marker, UserLocation } from '@maplibre/maplibre-react-native';
+import type { LineLayerStyle } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,9 +13,42 @@ import { getPlace } from '../../services/placeStore';
 import { RouteFetchError, RouteResult, fetchRoute } from '../../services/routing';
 import { describePrefs, formatDistance, formatDuration } from '../../utils/routePrefs';
 import { SpeechControls } from './SpeechControls';
-import { PLACE_DELTA, openDirections } from './helpers';
+import { OSM_MAP_STYLE, PLACE_ZOOM, USER_ZOOM, openDirections } from './helpers';
 import { usePlaceReports } from './hooks';
 import { Coords, NavStack } from './navTypes';
+
+/** One colored/dashed line on the map (MapLibre draws lines as a ShapeSource + LineLayer). */
+function RouteLine({
+  id,
+  coords,
+  color,
+  width,
+  dash,
+  cap,
+}: {
+  id: string;
+  coords: Coords[];
+  color: string;
+  width: number;
+  dash?: number[];
+  cap?: 'butt' | 'round';
+}) {
+  const style: LineLayerStyle = { lineColor: color, lineWidth: width };
+  if (dash) style.lineDasharray = dash;
+  if (cap) style.lineCap = cap;
+  return (
+    <GeoJSONSource
+      id={id}
+      data={{
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: coords.map((c) => [c.longitude, c.latitude]) },
+      }}
+    >
+      <Layer id={`${id}-line`} type="line" style={style} />
+    </GeoJSONSource>
+  );
+}
 
 const LEVEL_COLOR = { ok: 'primary', steep: 'bad', unknown: 'sub' } as const;
 /** Show a dotted "not on a mapped path" line when the route starts or ends further than this from the real start or end. */
@@ -26,7 +60,7 @@ export default function RouteScreen({ route, navigation }: NativeStackScreenProp
   const place = getPlace(route.params.placeId);
   const ids = useMemo(() => (place ? [place.id] : []), [place]);
   const { reports } = usePlaceReports(ids);
-  const mapRef = useRef<MapView>(null);
+  const cameraRef = useRef<React.ElementRef<typeof Camera>>(null);
   const [state, setState] = useState<'loading' | 'done' | 'error'>('loading');
   const [result, setResult] = useState<RouteResult | null>(null);
   const [error, setError] = useState('');
@@ -88,10 +122,12 @@ export default function RouteScreen({ route, navigation }: NativeStackScreenProp
     const pts = result.pieces.flatMap((p) => p.coordinates);
     if (origin) pts.push(origin);
     if (pts.length) {
-      mapRef.current?.fitToCoordinates(pts, {
-        edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
-        animated: true,
-      });
+      const lngs = pts.map((p) => p.longitude);
+      const lats = pts.map((p) => p.latitude);
+      cameraRef.current?.fitBounds(
+        [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)],
+        { padding: { top: 50, right: 50, bottom: 50, left: 50 }, duration: 500 }
+      );
     }
   }, [state, result, origin]);
 
@@ -164,41 +200,64 @@ export default function RouteScreen({ route, navigation }: NativeStackScreenProp
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <MapView
-          ref={mapRef}
-          style={{ flex: 1 }}
-          initialRegion={{ ...destination, latitudeDelta: 0.02, longitudeDelta: 0.02 }}
-          showsUserLocation
-        >
-          <Marker coordinate={destination} title={place.name} description="Destination" />
+        <MapView style={{ flex: 1 }} mapStyle={OSM_MAP_STYLE}>
+          <Camera ref={cameraRef} initialViewState={{ center: [destination.longitude, destination.latitude], zoom: USER_ZOOM }} />
+          <UserLocation />
+          <Marker id="destination" lngLat={[destination.longitude, destination.latitude]} anchor="center">
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: colors.bad,
+                borderWidth: 3,
+                borderColor: '#FFFFFF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <AppText weight="700" style={{ color: '#FFFFFF' }}>D</AppText>
+            </View>
+          </Marker>
           {manualOrigin && (
-            <Marker coordinate={manualOrigin} title="Start point" description="Chosen by you on the map" pinColor="green" />
+            <Marker id="start" lngLat={[manualOrigin.longitude, manualOrigin.latitude]} anchor="center">
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: colors.ok,
+                  borderWidth: 3,
+                  borderColor: '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <AppText weight="700" style={{ color: '#FFFFFF' }}>S</AppText>
+              </View>
+            </Marker>
           )}
           {state === 'done' &&
             result?.pieces.map((piece, i) => (
-              <Polyline
+              <RouteLine
                 key={i}
-                coordinates={piece.coordinates}
-                strokeColor={colors[LEVEL_COLOR[piece.level]]}
-                strokeWidth={piece.level === 'ok' ? 6 : 7}
-                lineDashPattern={piece.level === 'steep' ? [14, 8] : piece.level === 'unknown' ? [2, 10] : undefined}
-                lineCap={piece.level === 'unknown' ? 'round' : 'butt'}
+                id={`piece-${i}`}
+                coords={piece.coordinates}
+                color={colors[LEVEL_COLOR[piece.level]]}
+                width={piece.level === 'ok' ? 6 : 7}
+                dash={piece.level === 'steep' ? [14, 8] : piece.level === 'unknown' ? [2, 10] : undefined}
+                cap={piece.level === 'unknown' ? 'round' : 'butt'}
               />
             ))}
           {startConnector && (
-            <Polyline coordinates={startConnector} strokeColor={colors.sub} strokeWidth={4} lineDashPattern={[2, 10]} />
+            <RouteLine id="start-connector" coords={startConnector} color={colors.sub} width={4} dash={[2, 10]} />
           )}
           {endConnector && (
-            <Polyline coordinates={endConnector} strokeColor={colors.sub} strokeWidth={4} lineDashPattern={[2, 10]} />
+            <RouteLine id="end-connector" coords={endConnector} color={colors.sub} width={4} dash={[2, 10]} />
           )}
           {state === 'done' &&
             result?.rest_points.map((r) => (
-              <Marker
-                key={r.at_m}
-                coordinate={{ latitude: r.latitude, longitude: r.longitude }}
-                title={`Rest point · ${r.at_m} m`}
-                description="Reminder to rest. Benches not known."
-              >
+              <Marker key={r.at_m} id={`rest-${r.at_m}`} lngLat={[r.longitude, r.latitude]} anchor="center">
                 <View
                   style={{
                     width: 30,
@@ -218,7 +277,7 @@ export default function RouteScreen({ route, navigation }: NativeStackScreenProp
               </Marker>
             ))}
           {state === 'error' && fallbackLine.length > 0 && (
-            <Polyline coordinates={fallbackLine} strokeColor={colors.sub} strokeWidth={4} lineDashPattern={[2, 10]} />
+            <RouteLine id="fallback" coords={fallbackLine} color={colors.sub} width={4} dash={[2, 10]} />
           )}
         </MapView>
       </View>
@@ -346,11 +405,52 @@ export default function RouteScreen({ route, navigation }: NativeStackScreenProp
           <View style={{ flex: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}>
             <MapView
               style={{ flex: 1 }}
-              initialRegion={{ ...(manualOrigin ?? destination), ...PLACE_DELTA }}
-              onPress={(e) => setDraftOrigin(e.nativeEvent.coordinate)}
+              mapStyle={OSM_MAP_STYLE}
+              onPress={(e) => {
+                const [lng, lat] = e.nativeEvent.lngLat;
+                setDraftOrigin({ latitude: lat, longitude: lng });
+              }}
             >
-              <Marker coordinate={destination} title={place.name} description="Destination" />
-              {draftOrigin && <Marker coordinate={draftOrigin} title="Start point" pinColor="green" />}
+              <Camera
+                initialViewState={{
+                  center: [manualOrigin?.longitude ?? destination.longitude, manualOrigin?.latitude ?? destination.latitude],
+                  zoom: PLACE_ZOOM,
+                }}
+              />
+              <Marker id="destination" lngLat={[destination.longitude, destination.latitude]} anchor="center">
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: colors.bad,
+                    borderWidth: 3,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <AppText weight="700" style={{ color: '#FFFFFF' }}>D</AppText>
+                </View>
+              </Marker>
+              {draftOrigin && (
+                <Marker id="draft-start" lngLat={[draftOrigin.longitude, draftOrigin.latitude]} anchor="center">
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      backgroundColor: colors.ok,
+                      borderWidth: 3,
+                      borderColor: '#FFFFFF',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <AppText weight="700" style={{ color: '#FFFFFF' }}>S</AppText>
+                  </View>
+                </Marker>
+              )}
             </MapView>
           </View>
           <AppText size={14} style={{ marginBottom: 8 }} accessibilityLiveRegion="polite">

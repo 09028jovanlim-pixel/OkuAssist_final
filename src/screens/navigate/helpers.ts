@@ -1,5 +1,6 @@
 import { Alert, Linking } from 'react-native';
 import * as Location from 'expo-location';
+import type { StyleSpecification } from '@maplibre/maplibre-react-native';
 import { Verdict } from '../../services/accessibility';
 import { Place } from '../../types';
 import { Coords } from './navTypes';
@@ -11,6 +12,24 @@ export const VERDICTS: Verdict[] = ['suitable', 'check', 'unsuitable'];
 export const DEFAULT_REGION = { latitude: 2.72, longitude: 102.05, latitudeDelta: 0.7, longitudeDelta: 0.7 };
 export const USER_REGION = { latitudeDelta: 0.02, longitudeDelta: 0.02 };
 export const PLACE_DELTA = { latitudeDelta: 0.01, longitudeDelta: 0.01 };
+/** Map zoom levels (MapLibre): the whole region, the user's street, one place's surroundings. */
+export const DEFAULT_ZOOM = 9;
+export const USER_ZOOM = 14;
+export const PLACE_ZOOM = 15;
+
+/** Free OpenStreetMap tiles for the MapLibre maps: no API key, no account, no billing. */
+export const OSM_MAP_STYLE: StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors',
+    },
+  },
+  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+};
 /** The map draws at most this many pins, nearest and best first. The list shows all of them. */
 export const MAX_MARKERS = 150;
 

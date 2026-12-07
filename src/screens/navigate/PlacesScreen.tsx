@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import MapView, { Region } from 'react-native-maps';
+import { Camera, Map as MapView, UserLocation } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -16,7 +16,7 @@ import { PlaceCard, PlaceItem } from './PlaceCard';
 import { PlaceMarker } from './PlaceMarker';
 import { PlacesStatus } from './PlacesStatus';
 import { ToggleButton } from './ToggleButton';
-import { DEFAULT_REGION, MAX_MARKERS, ORDER, PLACE_DELTA, USER_REGION, distanceKm } from './helpers';
+import { DEFAULT_REGION, DEFAULT_ZOOM, MAX_MARKERS, OSM_MAP_STYLE, ORDER, PLACE_ZOOM, USER_ZOOM, distanceKm } from './helpers';
 import { usePlaceReports, usePlaces } from './hooks';
 import { Coords, NavStack } from './navTypes';
 
@@ -35,9 +35,14 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const { places, status, info, error, load, showDemo } = usePlaces(filters.search);
   const [mapReady, setMapReady] = useState(false);
-  const mapRef = useRef<MapView>(null);
-  const regionRef = useRef<Region | null>(null);
+  const cameraRef = useRef<React.ElementRef<typeof Camera>>(null);
+  const regionRef = useRef<Coords | null>(null);
   const centerRef = useRef<Coords | null>(null); // the last place we searched around
+  // the map starts here once; later moves are done imperatively with the Camera
+  const initialCenter = useRef<[number, number]>([
+    DEFAULT_REGION.longitude,
+    DEFAULT_REGION.latitude,
+  ]);
   const filterCount = activeFilterCount(filters);
   const query = filters.search.trim().toLowerCase();
   const matchesSearch = (p: Place) =>
@@ -81,11 +86,16 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.radius]);
 
+  /** Move the camera to a place (zoom 15 shows one place's surroundings). */
+  const flyTo = useCallback((lat: number, lng: number, zoom = PLACE_ZOOM, duration = 400) => {
+    cameraRef.current?.easeTo({ center: [lng, lat], zoom, duration });
+  }, []);
+
   // Centre the map on the user once both are ready
   useEffect(() => {
     if (!mapReady || !me) return;
-    mapRef.current?.animateToRegion({ ...me, ...USER_REGION }, 400);
-  }, [mapReady, me]);
+    flyTo(me.latitude, me.longitude, USER_ZOOM);
+  }, [mapReady, me, flyTo]);
 
   // A new map is created each time the map view is shown again
   useEffect(() => {
@@ -141,10 +151,13 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
     return selected && !first.includes(selected) ? [...first, selected] : first;
   }, [items, selected]);
 
-  const select = useCallback((p: Place) => {
-    setSelectedId(p.id);
-    mapRef.current?.animateToRegion({ latitude: p.lat, longitude: p.lng, ...PLACE_DELTA }, 400);
-  }, []);
+  const select = useCallback(
+    (p: Place) => {
+      setSelectedId(p.id);
+      flyTo(p.lat, p.lng);
+    },
+    [flyTo]
+  );
 
   // Waze-like: while searching, the map zooms so that all results are on screen (single result: zoom onto it)
   const fitKey = `${query}|${items.length}|${items[0]?.p.id ?? ''}`;
@@ -153,24 +166,23 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
     if (mode !== 'map' || !mapReady || query.length < 2 || items.length === 0) return;
     if (lastFit.current === fitKey) return;
     lastFit.current = fitKey;
-    const coords = items.map(({ p }) => ({ latitude: p.lat, longitude: p.lng }));
-    if (coords.length === 1) {
-      mapRef.current?.animateToRegion(
-        { latitude: coords[0].latitude, longitude: coords[0].longitude, ...PLACE_DELTA },
-        400
-      );
+    if (items.length === 1) {
+      flyTo(items[0].p.lat, items[0].p.lng);
     } else {
-      mapRef.current?.fitToCoordinates(coords, {
-        edgePadding: { top: 120, right: 48, bottom: 240, left: 48 },
-        animated: true,
-      });
+      const lngs = items.map(({ p }) => p.lng);
+      const lats = items.map(({ p }) => p.lat);
+      cameraRef.current?.fitBounds(
+        [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)],
+        { padding: { top: 120, right: 48, bottom: 240, left: 48 }, duration: 500 }
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, mapReady, fitKey]);
 
   const backToMap = () => {
     setSelectedId(null);
-    mapRef.current?.animateToRegion(me ? { ...me, ...USER_REGION } : DEFAULT_REGION, 400);
+    if (me) flyTo(me.latitude, me.longitude, USER_ZOOM);
+    else flyTo(DEFAULT_REGION.latitude, DEFAULT_REGION.longitude, DEFAULT_ZOOM);
   };
 
   const retry = () => {
@@ -189,7 +201,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
   /** Takes the user back to their own location and loads the places around it. */
   const goToMe = () => {
     if (!me) return;
-    mapRef.current?.animateToRegion({ ...me, ...USER_REGION }, 400);
+    flyTo(me.latitude, me.longitude, USER_ZOOM);
     const far =
       !centerRef.current || distanceKm(me, centerRef.current.latitude, centerRef.current.longitude) * 1000 > AUTO_SEARCH_M;
     if (far && info?.source !== 'demo') {
@@ -224,7 +236,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           }}
         >
           <AppText weight="700" size={15}>
-            ⚙ Route settings (tap to change)
+            âš™ Route settings (tap to change)
           </AppText>
           <AppText color="sub" size={13}>
             {describePrefs(profile.routePrefs)}
@@ -243,7 +255,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
             marginBottom: 10,
           }}
         >
-          <AppText size={16}>🔍</AppText>
+          <AppText size={16}>ðŸ”</AppText>
           <TextInput
             value={filters.search}
             onChangeText={(text) => setFilters({ ...filters, search: text })}
@@ -270,7 +282,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               style={{ minHeight: 48, paddingHorizontal: 10, justifyContent: 'center' }}
             >
               <AppText size={18} color="sub">
-                ✕
+                âœ•
               </AppText>
             </Pressable>
           )}
@@ -366,14 +378,14 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
             importantForAccessibility="no-hide-descendants"
           >
             <MapView
-              ref={mapRef}
               style={{ flex: 1 }}
-              initialRegion={me ? { ...me, ...USER_REGION } : DEFAULT_REGION}
-              onMapReady={() => setMapReady(true)}
-              onRegionChangeComplete={(r) => {
-                regionRef.current = r;
+              mapStyle={OSM_MAP_STYLE}
+              onDidFinishLoadingMap={() => setMapReady(true)}
+              onRegionDidChange={(e) => {
+                const [lng, lat] = e.nativeEvent.center;
+                regionRef.current = { latitude: lat, longitude: lng };
                 // panning the map far from the last searched spot loads that area by itself
-                const centre = { latitude: r.latitude, longitude: r.longitude };
+                const centre = { latitude: lat, longitude: lng };
                 if (
                   centerRef.current &&
                   info?.source !== 'demo' &&
@@ -384,9 +396,10 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
                   load(centre, filters.radius);
                 }
               }}
-              showsUserLocation
               onPress={() => setSelectedId(null)}
             >
+              <Camera ref={cameraRef} initialViewState={{ center: initialCenter.current, zoom: DEFAULT_ZOOM }} />
+              <UserLocation />
               {markerItems.map(({ p, a }) => (
                 <PlaceMarker
                   key={p.id}
@@ -433,7 +446,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           <ScrollView style={{ maxHeight: panelMax }} contentContainerStyle={{ padding: 20, paddingTop: 12 }}>
             {selected ? (
               <>
-                <BigButton title="← Back to map" variant="outline" onPress={backToMap} style={{ marginBottom: 8 }} />
+                <BigButton title="â† Back to map" variant="outline" onPress={backToMap} style={{ marginBottom: 8 }} />
                 <PlaceCard item={selected} needs={profile.needs} onPress={() => openDetail(selected.p.id)} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <BigButton title="Details" onPress={() => openDetail(selected.p.id)} style={{ flex: 1 }} />

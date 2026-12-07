@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { View } from 'react-native';
-import { Marker } from 'react-native-maps';
+import { Marker } from '@maplibre/maplibre-react-native';
 import { AppText } from '../../components/ui';
 import { useTheme } from '../../context/ProfileContext';
 import { VERDICT_TEXT, Verdict } from '../../services/accessibility';
 import { Place } from '../../types';
 import { verdictColor } from './helpers';
 
-/**
- * A map pin. The pin is redrawn only for a moment when it changes: leaving "tracksViewChanges" on
- * makes maps with many pins slow and flickery, but turning it off straight away can leave a blank pin.
- */
+/** A map pin with the verdict symbol (✓ ! ✕) drawn inside a colored circle. */
 export const PlaceMarker = React.memo(function PlaceMarker({
   place,
   verdict,
@@ -23,22 +20,9 @@ export const PlaceMarker = React.memo(function PlaceMarker({
   onPress: () => void;
 }) {
   const { colors, highContrast } = useTheme();
-  const [track, setTrack] = useState(true);
-  useEffect(() => {
-    setTrack(true);
-    const t = setTimeout(() => setTrack(false), 700);
-    return () => clearTimeout(t);
-  }, [verdict, selected, highContrast]);
-
   const size = selected ? 48 : 40;
   return (
-    <Marker
-      coordinate={{ latitude: place.lat, longitude: place.lng }}
-      title={place.name}
-      description={VERDICT_TEXT[verdict].label}
-      tracksViewChanges={track}
-      onPress={onPress}
-    >
+    <Marker id={place.id} lngLat={[place.lng, place.lat]} anchor="center" onPress={onPress}>
       <View
         style={{
           width: size,
