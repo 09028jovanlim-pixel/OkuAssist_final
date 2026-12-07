@@ -55,7 +55,7 @@ The server repository has its own test suite (`python -m unittest discover -s te
 
 ## APP Structure
 
-OkuAssist/
+```OkuAssist/
 │
 ├── Expo app/                         # React Native mobile application
 │   │
@@ -165,7 +165,7 @@ OkuAssist/
     ├── Accessible route generation
     ├── Places API
     ├── OpenStreetMap data mirror
-    └── Place import and management scripts
+    └── Place import and management scripts```
 
     schema.sql
     migrations/           004_place_reports, 006_osm_places_mirror,
