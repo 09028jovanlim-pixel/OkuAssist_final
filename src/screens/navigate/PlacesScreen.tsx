@@ -378,6 +378,11 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
             </MapView>
           </View>
 
+          {/* The panel under the map is short while browsing (big map) and grows only for a place card */}
+          {(() => {
+            const panelMax = selected ? 340 : 160;
+            return (
+              <>
           {/* Bigger than the small native button, works on iOS too, and is described for screen readers */}
           {!!me && (
             <Pressable
@@ -388,7 +393,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               style={({ pressed }) => ({
                 position: 'absolute',
                 right: 32,
-                bottom: 356,
+                bottom: panelMax + 16,
                 width: 56,
                 height: 56,
                 borderRadius: 28,
@@ -404,7 +409,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
             </Pressable>
           )}
 
-          <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ padding: 20, paddingTop: 12 }}>
+          <ScrollView style={{ maxHeight: panelMax }} contentContainerStyle={{ padding: 20, paddingTop: 12 }}>
             {selected ? (
               <>
                 <BigButton title="← Back to map" variant="outline" onPress={backToMap} style={{ marginBottom: 8 }} />
@@ -454,6 +459,9 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               </>
             )}
           </ScrollView>
+              </>
+            );
+          })()}
         </View>
       )}
     </SafeAreaView>
