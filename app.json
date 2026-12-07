@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "OKU Assist",
+    "slug": "oku-assist",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OKU Assist needs your photos so it can describe them for you.",
+          "cameraPermission": "OKU Assist needs the camera so it can describe what is in front of you."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "OKU Assist uses your location to show places near you on the map."
+        }
+      ]
+    ],
+    "ios": { "supportsTablet": false },
+    "android": { "package": "my.okuassist.app" }
+  }
+}
