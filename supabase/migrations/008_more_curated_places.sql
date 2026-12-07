@@ -1,5 +1,7 @@
--- ===== More curated places with OKU information (run after 007, in the Supabase SQL editor) =====
--- Safe to run twice: places already in the table (same name and spot) are skipped.
+-- ===== More curated places with OKU information (imported by: python -m app.import_curated) =====
+-- This file is too large for the Supabase SQL editor; the import script reads it directly.
+-- The table itself comes from 007_curated_places_table.sql. Importing again is safe:
+-- places already in the table (same name and spot) are updated, not duplicated.
 --
 -- 500 real OpenStreetMap places (names, positions and phones from the map) with ESTIMATED
 -- accessibility information attached, so the app no longer shows them all as "unknown".

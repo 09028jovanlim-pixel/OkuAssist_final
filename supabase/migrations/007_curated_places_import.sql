@@ -1,5 +1,7 @@
--- ===== Curated places with accessibility information (run once in Supabase: SQL Editor > paste > Run) =====
--- Safe to run twice: places already in the table (same name and spot) are skipped.
+-- ===== Curated places with accessibility information (the 453 places from places*.csv) =====
+-- This file is too large for the Supabase SQL editor. The rows are imported by the server script:
+--     python -m app.import_curated        (in the OkuAssistServer folder, with SUPABASE_SERVICE_KEY in .env)
+-- The table itself is created by 007_curated_places_table.sql (small, paste that one in the SQL editor).
 --
 -- These places come from your places*.csv files (453 places across Malaysia). On the phone they are
 -- merged with the OpenStreetMap places in the app (src/services/curatedLogic.ts): a curated place that
