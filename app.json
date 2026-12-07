@@ -21,6 +21,6 @@
       ]
     ],
     "ios": { "supportsTablet": false },
-    "android": { "package": "my.okuassist.app" }
+    "android": { "package": "my.okuassist.app", "versionCode": 1 }
   }
 }
