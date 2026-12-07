@@ -54,77 +54,40 @@ The server repository has its own test suite (`python -m unittest discover -s te
 - A lift is never reported as "working" from map data alone, and a map edit date is never treated as a check date.
 
 ## APP Structure
-OkuAssist/                          Expo app (the phone app)
-│
-├── App.tsx                         Entry: auth → onboarding → 5 tabs
-├── app.json                        Expo config (name, package my.okuassist.app, EAS projectId)
-├── eas.json                        Cloud build profiles (preview = APK, production = AAB)
-├── babel.config.js / tsconfig.json
-├── package.json                    Scripts: start, android, ios, typecheck
-├── .env / .env.example             Supabase + API server URLs (never committed)
-├── .gitignore
-├── README.md
-│
-├── src/
-│   ├── types.ts                    Domain model: Disability, Feature, Place, RoutePrefs, Task, Alarm, Post…
-│   ├── theme.ts                    Colors (light + high-contrast), text scale
-│   │
-│   ├── context/
-│   │   ├── AuthContext.tsx         Supabase login (or demo mode), sign up/out
-│   │   └── ProfileContext.tsx      Profile/tasks/alarms state hub + offline-first Supabase sync
-│   │
-│   ├── components/
-│   │   ├── ui.tsx                  AppText, Card, BigButton, Chip, Row (scaled/contrast-aware)
-│   │   ├── TaskList.tsx            Today's task list
-│   │   ├── RoutePrefsCard.tsx      Route settings editor (slope, distance, rest points)
-│   │   └── FeatureBadges.tsx       ✓ ! ? ✕ per-feature badges
-│   │
-│   ├── screens/
-│   │   ├── AuthScreen.tsx          Login / sign up
-│   │   ├── OnboardingScreen.tsx    Pick disabilities → needs → display settings
-│   │   ├── HomeScreen.tsx          Stack: Menu → Today/Alarms/Calendar/Community/Profile
-│   │   │   └── home/               (HomeMenu, TodayScreen, AlarmsScreen, CalendarScreen,
-│   │   │                            CommunityScreen, ProfileScreen, types)
-│   │   ├── NavigateScreen.tsx      Stack: List → Detail / Route / RouteSettings
-│   │   │   └── navigate/           PlacesScreen (map+list+search+filters), DetailScreen,
-│   │   │                            RouteScreen, RouteSettingsScreen, ReportSheet,
-│   │   │                            PlaceMarker (✓/!/✕ pins), PlaceCard, FiltersPanel,
-│   │   │                            Legend, hooks (usePlaces, usePlaceReports), helpers
-│   │   ├── ChatScreen.tsx          AI assistant chat (+ TTS)
-│   │   ├── VisualScreen.tsx        Photo → AI description (camera/gallery)
-│   │   └── SettingsScreen.tsx      Profile, display, data reset
-│   │
-│   ├── services/
-│   │   ├── supabase.ts             Supabase client (anon key, AsyncStorage session)
-│   │   ├── apiAuth.ts              API URL + Bearer token for the FastAPI server
-│   │   ├── placesApi.ts            GET /places (server), validation, offline cache
-│   │   ├── curatedPlaces.ts        Curated places from Supabase (bbox + global search)
-│   │   ├── curatedLogic.ts         Curated ↔ OSM merge rules (osm_ref / name within 80 m)
-│   │   ├── placeStore.ts           Session store shared by map, chat, detail, route
-│   │   ├── routing.ts              POST /route (step-free, slope, rest points)
-│   │   ├── assistant.ts            POST /chat + POST /describe (with offline fallback)
-│   │   ├── chatPlaces.ts           Which places the AI may see
-│   │   ├── reports.ts              Visitor reports (90 days, privacy-hashed reporters)
-│   │   ├── reportLogic.ts          Report counting rules
-│   │   ├── accessibility.ts        THE VERDICT ENGINE: suitable / check / unsuitable
-│   │   ├── community.ts            Local demo community feed
-│   │   ├── cloud.ts / sync.ts      Supabase profile/task/alarm sync + reconcile
-│   │   └── alarms.ts               Daily local notifications
-│   │
-│   ├── data/places.ts              
-│   └── utils/                      
-│
-├── supabase/
-│   ├── schema.sql                  
-│   └── migrations/
-│       ├── 004_place_reports.sql           
-│       ├── 006_osm_places_mirror.sql       
-│       ├── 007_curated_places_table.sql    
-│       ├── 007_curated_places_import.sql   
-│       ├── 008_more_curated_places.sql     
-│       ├── 009_oku_friendly_places.sql     
-│       └── 010_more_green_places.sql       
-│
-└── tests/                          
+OkuAssist/
+  App.tsx                 entry: auth -> onboarding -> 5 tabs
+  app.json                Expo config (package my.okuassist.app, EAS projectId)
+  eas.json                cloud build profiles (preview = APK)
+  package.json            scripts: start, android, ios, typecheck
+  .env / .env.example     Supabase + API server URLs (never committed)
+  README.md, .gitignore, babel.config.js, tsconfig.json
 
-Sibling folder: OkuAssistServer/   
+  src/
+    types.ts              domain model (Disability, Feature, Place, RoutePrefs, ...)
+    theme.ts              colors + text scale
+    context/              AuthContext, ProfileContext (state + sync hub)
+    components/           ui.tsx, TaskList, RoutePrefsCard, FeatureBadges
+    screens/
+      AuthScreen.tsx      login / sign up
+      OnboardingScreen.tsx
+      HomeScreen.tsx      -> home/  (HomeMenu, Today, Alarms, Calendar, Community, Profile)
+      NavigateScreen.tsx  -> navigate/  (PlacesScreen, Detail, Route, RouteSettings,
+                                         ReportSheet, PlaceMarker, PlaceCard, FiltersPanel,
+                                         Legend, hooks, helpers)
+      ChatScreen.tsx      AI assistant (+ text-to-speech)
+      VisualScreen.tsx    photo description
+      SettingsScreen.tsx
+    services/             supabase, apiAuth, placesApi, curatedPlaces, curatedLogic,
+                          placeStore, routing, assistant, chatPlaces, reports,
+                          reportLogic, accessibility (verdict engine), community,
+                          cloud, sync, alarms
+    data/places.ts        demo places
+    utils/                date, id, routePrefs
+
+  supabase/
+    schema.sql
+    migrations/           004_place_reports, 006_osm_places_mirror,
+                          007_curated_places_table + import, 008_more_curated_places,
+                          009_oku_friendly_places, 010_more_green_places
+
+  tests/                  28 unit tests 
