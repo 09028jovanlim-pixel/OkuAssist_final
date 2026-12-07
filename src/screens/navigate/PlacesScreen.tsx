@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, { Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,9 @@ import { ToggleButton } from './ToggleButton';
 import { DEFAULT_REGION, MAX_MARKERS, ORDER, PLACE_DELTA, USER_REGION, distanceKm } from './helpers';
 import { usePlaceReports, usePlaces } from './hooks';
 import { Coords, NavStack } from './navTypes';
+
+/** Moving the map further than this from the last searched spot loads the new area automatically. */
+const AUTO_SEARCH_M = 900;
 
 export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavStack, 'List'>) {
   const { profile } = useProfile();
@@ -155,6 +159,19 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
     centerRef.current = center;
     setSelectedId(null);
     load(center, filters.radius);
+  };
+
+  /** Takes the user back to their own location and loads the places around it. */
+  const goToMe = () => {
+    if (!me) return;
+    mapRef.current?.animateToRegion({ ...me, ...USER_REGION }, 400);
+    const far =
+      !centerRef.current || distanceKm(me, centerRef.current.latitude, centerRef.current.longitude) * 1000 > AUTO_SEARCH_M;
+    if (far && info?.source !== 'demo') {
+      centerRef.current = me;
+      setSelectedId(null);
+      load(me, filters.radius);
+    }
   };
 
   const summaryText = `Showing ${items.length} of ${all.length} places`;
@@ -334,9 +351,19 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               onMapReady={() => setMapReady(true)}
               onRegionChangeComplete={(r) => {
                 regionRef.current = r;
+                // panning the map far from the last searched spot loads that area by itself
+                const centre = { latitude: r.latitude, longitude: r.longitude };
+                if (
+                  centerRef.current &&
+                  info?.source !== 'demo' &&
+                  distanceKm(centre, centerRef.current.latitude, centerRef.current.longitude) * 1000 > AUTO_SEARCH_M
+                ) {
+                  centerRef.current = centre;
+                  setSelectedId(null);
+                  load(centre, filters.radius);
+                }
               }}
               showsUserLocation
-              showsMyLocationButton
               onPress={() => setSelectedId(null)}
             >
               {markerItems.map(({ p, a }) => (
@@ -350,6 +377,32 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               ))}
             </MapView>
           </View>
+
+          {/* Bigger than the small native button, works on iOS too, and is described for screen readers */}
+          {!!me && (
+            <Pressable
+              onPress={goToMe}
+              accessibilityRole="button"
+              accessibilityLabel="Back to my location"
+              accessibilityHint="Moves the map back to where you are and loads the places around you"
+              style={({ pressed }) => ({
+                position: 'absolute',
+                right: 32,
+                bottom: 356,
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.card,
+                borderWidth: 2,
+                borderColor: colors.primary,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Ionicons name="locate" size={30} color={colors.primary} />
+            </Pressable>
+          )}
 
           <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ padding: 20, paddingTop: 12 }}>
             {selected ? (
@@ -395,7 +448,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
                     title="Search this area"
                     variant="outline"
                     onPress={searchHere}
-                    hint="Looks for places around the middle of the map"
+                    hint="Reloads the places around the middle of the map. Moving the map far also loads by itself."
                   />
                 )}
               </>
