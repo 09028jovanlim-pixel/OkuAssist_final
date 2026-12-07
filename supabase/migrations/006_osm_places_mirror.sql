@@ -35,3 +35,5 @@ alter table public.osm_places enable row level security;
 -- No RLS policies on purpose: with RLS on and no policy, anon and authenticated cannot touch the
 -- table. Only the service role (which bypasses RLS) can read and write it.
 revoke all on public.osm_places from anon, authenticated;
+-- some Supabase projects need this grant spelled out for the service role
+grant select, insert, update, delete on public.osm_places to service_role;

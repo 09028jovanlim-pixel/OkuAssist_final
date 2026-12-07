@@ -37,3 +37,5 @@ drop policy if exists "read curated places" on public.curated_places;
 create policy "read curated places" on public.curated_places
   for select to authenticated using (true);
 grant select on public.curated_places to authenticated;
+-- the server writes with the service role; some projects need this grant spelled out
+grant select, insert, update, delete on public.curated_places to service_role;
