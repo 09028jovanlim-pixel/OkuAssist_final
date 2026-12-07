@@ -111,20 +111,20 @@ OkuAssist/                          Expo app (the phone app)
 │   │   ├── cloud.ts / sync.ts      Supabase profile/task/alarm sync + reconcile
 │   │   └── alarms.ts               Daily local notifications
 │   │
-│   ├── data/places.ts              Fictional demo places (clearly labeled)
-│   └── utils/                      date, id (uuid), routePrefs helpers
+│   ├── data/places.ts              
+│   └── utils/                      
 │
 ├── supabase/
-│   ├── schema.sql                  Full database schema
+│   ├── schema.sql                  
 │   └── migrations/
-│       ├── 004_place_reports.sql           Visitor reports table
-│       ├── 006_osm_places_mirror.sql       OSM mirror table (server-only)
-│       ├── 007_curated_places_table.sql    Curated places table
-│       ├── 007_curated_places_import.sql   453 curated places (script import)
-│       ├── 008_more_curated_places.sql     500 places (script import)
-│       ├── 009_oku_friendly_places.sql     300 green-tick places
-│       └── 010_more_green_places.sql       500 more green-tick places
+│       ├── 004_place_reports.sql           
+│       ├── 006_osm_places_mirror.sql       
+│       ├── 007_curated_places_table.sql    
+│       ├── 007_curated_places_import.sql   
+│       ├── 008_more_curated_places.sql     
+│       ├── 009_oku_friendly_places.sql     
+│       └── 010_more_green_places.sql       
 │
-└── tests/                          28 unit tests (logic, curated, chatplaces, photo)
+└── tests/                          
 
-Sibling folder: OkuAssistServer/    FastAPI backend (chat AI, routing, places, mirror, import scripts)
+Sibling folder: OkuAssistServer/   
