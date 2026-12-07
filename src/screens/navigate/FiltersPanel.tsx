@@ -13,6 +13,8 @@ export interface FilterState {
   /** search radius in metres */
   radius: number;
   onlyWithInfo: boolean;
+  /** text search: matches name, type of place or area */
+  search: string;
 }
 
 export const DEFAULT_FILTERS: FilterState = {
@@ -22,6 +24,7 @@ export const DEFAULT_FILTERS: FilterState = {
   sortBy: 'suitability',
   radius: 1000,
   onlyWithInfo: false,
+  search: '',
 };
 
 const RADIUS_OPTIONS = [
@@ -33,7 +36,7 @@ const ALL_FEATURES = Object.keys(FEATURE_LABELS) as Feature[];
 const SHOWN_CATEGORIES = 8;
 
 export function activeFilterCount(f: FilterState): number {
-  return [f.category, f.verdict, f.need, f.onlyWithInfo ? 'x' : null].filter(Boolean).length;
+  return [f.category, f.verdict, f.need, f.onlyWithInfo ? 'x' : null, f.search.trim() ? 'x' : null].filter(Boolean).length;
 }
 
 export function FiltersPanel({

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import MapView, { Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +21,7 @@ import { Coords, NavStack } from './navTypes';
 
 export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavStack, 'List'>) {
   const { profile } = useProfile();
-  const { colors } = useTheme();
+  const { colors, scale } = useTheme();
   const { places, status, info, error, load, showDemo } = usePlaces();
 
   const [mode, setMode] = useState<'map' | 'list'>('map');
@@ -36,6 +36,9 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
   const regionRef = useRef<Region | null>(null);
   const centerRef = useRef<Coords | null>(null); // the last place we searched around
   const filterCount = activeFilterCount(filters);
+  const query = filters.search.trim().toLowerCase();
+  const matchesSearch = (p: Place) =>
+    !query || [p.name, p.category, p.area].some((text) => text && text.toLowerCase().includes(query));
 
   // Screen-reader users get the list by default: a map is hard to use without sight.
   useEffect(() => {
@@ -110,6 +113,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
       all
         .filter(
           ({ p, a }) =>
+            matchesSearch(p) &&
             (!filters.category || p.category === filters.category) &&
             (!filters.verdict || a.verdict === filters.verdict) &&
             (!filters.need || p.features[filters.need]?.status === 'yes') &&
@@ -121,7 +125,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           const byDistance = x.km === y.km ? 0 : (x.km ?? Infinity) - (y.km ?? Infinity);
           return filters.sortBy === 'distance' ? byDistance || byVerdict : byVerdict || byDistance;
         }),
-    [all, filters]
+    [all, filters, query]
   );
 
   const selected = items.find((i) => i.p.id === selectedId) ?? null;
@@ -185,6 +189,51 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
             {describePrefs(profile.routePrefs)}
           </AppText>
         </Pressable>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            borderWidth: 2,
+            borderColor: colors.border,
+            borderRadius: 14,
+            backgroundColor: colors.card,
+            paddingLeft: 12,
+            paddingRight: 4,
+            marginBottom: 10,
+          }}
+        >
+          <AppText size={16}>🔍</AppText>
+          <TextInput
+            value={filters.search}
+            onChangeText={(text) => setFilters({ ...filters, search: text })}
+            placeholder="Search by name, type or area"
+            placeholderTextColor={colors.sub}
+            accessibilityLabel="Search places"
+            accessibilityHint="Shows only the places whose name, type or area contains your words"
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={{
+              flex: 1,
+              minHeight: 48,
+              paddingHorizontal: 8,
+              fontSize: 16 * scale,
+              color: colors.text,
+            }}
+          />
+          {!!filters.search && (
+            <Pressable
+              onPress={() => setFilters({ ...filters, search: '' })}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              style={{ minHeight: 48, paddingHorizontal: 10, justifyContent: 'center' }}
+            >
+              <AppText size={18} color="sub">
+                ✕
+              </AppText>
+            </Pressable>
+          )}
+        </View>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
           <ToggleButton grow label="Map" selected={mode === 'map'} onPress={() => setMode('map')} hint="Show places on a map" />
           <ToggleButton
@@ -255,7 +304,9 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           }
           ListEmptyComponent={
             status === 'ready' ? (
-              <AppText color="sub">No places match these filters. Try clearing a filter or a larger search area.</AppText>
+              <AppText color="sub">
+                No places match. Try other words, clear the search, or use fewer filters.
+              </AppText>
             ) : null
           }
           renderItem={({ item }) => (
