@@ -54,37 +54,119 @@ The server repository has its own test suite (`python -m unittest discover -s te
 - A lift is never reported as "working" from map data alone, and a map edit date is never treated as a check date.
 
 ## APP Structure
+
 OkuAssist/
-  App.tsx                 entry: auth -> onboarding -> 5 tabs
-  app.json                Expo config (package my.okuassist.app, EAS projectId)
-  eas.json                cloud build profiles (preview = APK)
-  package.json            scripts: start, android, ios, typecheck
-  .env / .env.example     Supabase + API server URLs (never committed)
-  README.md, .gitignore, babel.config.js, tsconfig.json
+│
+├── Expo app/                         # React Native mobile application
+│   │
+│   ├── App.tsx                       # Entry point: authentication → onboarding → 5 tabs
+│   ├── app.json                      # Expo configuration (app name, package ID, EAS project ID)
+│   ├── eas.json                      # EAS build profiles (preview = APK, production = AAB)
+│   ├── babel.config.js
+│   ├── tsconfig.json
+│   ├── package.json                  # Project scripts and dependencies
+│   ├── .env                          # Environment variables (not committed)
+│   ├── .env.example                  # Example environment configuration
+│   ├── .gitignore
+│   ├── README.md
+│   │
+│   ├── src/
+│   │   ├── types.ts                  # Domain models: Disability, Feature, Place, RoutePrefs,
+│   │   │                             # Task, Alarm, Post, etc.
+│   │   ├── theme.ts                  # Light/dark and high-contrast themes, text scaling
+│   │   │
+│   │   ├── context/
+│   │   │   ├── AuthContext.tsx       # Supabase authentication and demo mode
+│   │   │   └── ProfileContext.tsx    # Profile, tasks, alarms and offline-first sync
+│   │   │
+│   │   ├── components/
+│   │   │   ├── ui.tsx                # Reusable UI components
+│   │   │   ├── TaskList.tsx          # Today's task list
+│   │   │   ├── RoutePrefsCard.tsx    # Accessible route preferences editor
+│   │   │   └── FeatureBadges.tsx     # Accessibility status indicators
+│   │   │
+│   │   ├── screens/
+│   │   │   ├── AuthScreen.tsx        # Login and registration
+│   │   │   ├── OnboardingScreen.tsx  # Disability, accessibility needs and display setup
+│   │   │   ├── HomeScreen.tsx        # Home navigation stack
+│   │   │   │   └── home/
+│   │   │   │       ├── HomeMenu.tsx
+│   │   │   │       ├── TodayScreen.tsx
+│   │   │   │       ├── AlarmsScreen.tsx
+│   │   │   │       ├── CalendarScreen.tsx
+│   │   │   │       ├── CommunityScreen.tsx
+│   │   │   │       ├── ProfileScreen.tsx
+│   │   │   │       └── types.ts
+│   │   │   │
+│   │   │   ├── NavigateScreen.tsx   # Accessible navigation
+│   │   │   │   └── navigate/
+│   │   │   │       ├── PlacesScreen.tsx
+│   │   │   │       ├── DetailScreen.tsx
+│   │   │   │       ├── RouteScreen.tsx
+│   │   │   │       ├── RouteSettingsScreen.tsx
+│   │   │   │       ├── ReportSheet.tsx
+│   │   │   │       ├── PlaceMarker.tsx
+│   │   │   │       ├── PlaceCard.tsx
+│   │   │   │       ├── FiltersPanel.tsx
+│   │   │   │       ├── Legend.tsx
+│   │   │   │       ├── usePlaces.ts
+│   │   │   │       ├── usePlaceReports.ts
+│   │   │   │       └── helpers/
+│   │   │   │
+│   │   │   ├── ChatScreen.tsx        # AI assistant chat with text-to-speech
+│   │   │   ├── VisualScreen.tsx      # Camera/gallery image descriptions using AI
+│   │   │   └── SettingsScreen.tsx    # Profile, display and data settings
+│   │   │
+│   │   ├── services/
+│   │   │   ├── supabase.ts           # Supabase client and session persistence
+│   │   │   ├── apiAuth.ts            # API URL and Bearer token handling
+│   │   │   ├── placesApi.ts          # Places API, validation and offline cache
+│   │   │   ├── curatedPlaces.ts      # Curated places from Supabase
+│   │   │   ├── curatedLogic.ts       # Curated places and OpenStreetMap merging
+│   │   │   ├── placeStore.ts         # Shared place state
+│   │   │   ├── routing.ts            # Accessible route requests
+│   │   │   ├── assistant.ts          # AI chat and image description API
+│   │   │   ├── chatPlaces.ts         # Places accessible to the AI assistant
+│   │   │   ├── reports.ts            # Visitor accessibility reports
+│   │   │   ├── reportLogic.ts        # Report counting and validation rules
+│   │   │   ├── accessibility.ts      # Accessibility verdict engine
+│   │   │   ├── community.ts          # Community feed
+│   │   │   ├── cloud.ts              # Supabase cloud operations
+│   │   │   ├── sync.ts               # Offline and online data synchronization
+│   │   │   └── alarms.ts             # Local notification scheduling
+│   │   │
+│   │   ├── data/
+│   │   │   └── places.ts             # Clearly labelled fictional demo places
+│   │   │
+│   │   └── utils/
+│   │       ├── date.ts
+│   │       ├── id.ts
+│   │       └── routePrefs.ts
+│   │
+│   ├── supabase/
+│   │   ├── schema.sql                # Main database schema
+│   │   └── migrations/
+│   │       ├── 004_place_reports.sql
+│   │       ├── 006_osm_places_mirror.sql
+│   │       ├── 007_curated_places_table.sql
+│   │       ├── 007_curated_places_import.sql
+│   │       ├── 008_more_curated_places.sql
+│   │       ├── 009_oku_friendly_places.sql
+│   │       └── 010_more_green_places.sql
+│   │
+│   └── tests/                        # 28 unit tests
+│       ├── accessibility logic
+│       ├── curated places
+│       ├── chat places
+│       └── photo description
+│
+└── OkuAssistServer/                  # FastAPI backend
+    ├── AI chat and image description
+    ├── Accessible route generation
+    ├── Places API
+    ├── OpenStreetMap data mirror
+    └── Place import and management scripts
 
-  src/
-    types.ts              domain model (Disability, Feature, Place, RoutePrefs, ...)
-    theme.ts              colors + text scale
-    context/              AuthContext, ProfileContext (state + sync hub)
-    components/           ui.tsx, TaskList, RoutePrefsCard, FeatureBadges
-    screens/
-      AuthScreen.tsx      login / sign up
-      OnboardingScreen.tsx
-      HomeScreen.tsx      -> home/  (HomeMenu, Today, Alarms, Calendar, Community, Profile)
-      NavigateScreen.tsx  -> navigate/  (PlacesScreen, Detail, Route, RouteSettings,
-                                         ReportSheet, PlaceMarker, PlaceCard, FiltersPanel,
-                                         Legend, hooks, helpers)
-      ChatScreen.tsx      AI assistant (+ text-to-speech)
-      VisualScreen.tsx    photo description
-      SettingsScreen.tsx
-    services/             supabase, apiAuth, placesApi, curatedPlaces, curatedLogic,
-                          placeStore, routing, assistant, chatPlaces, reports,
-                          reportLogic, accessibility (verdict engine), community,
-                          cloud, sync, alarms
-    data/places.ts        demo places
-    utils/                date, id, routePrefs
-
-  supabase/
     schema.sql
     migrations/           004_place_reports, 006_osm_places_mirror,
                           007_curated_places_table + import, 008_more_curated_places,
