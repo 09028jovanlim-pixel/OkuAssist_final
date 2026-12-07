@@ -22,8 +22,6 @@ import { Coords, NavStack } from './navTypes';
 export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavStack, 'List'>) {
   const { profile } = useProfile();
   const { colors, scale } = useTheme();
-  const { places, status, info, error, load, showDemo } = usePlaces();
-
   const [mode, setMode] = useState<'map' | 'list'>('map');
   const [me, setMe] = useState<Coords | null>(null);
   const [locState, setLocState] = useState<'asking' | 'ok' | 'denied'>('asking');
@@ -31,6 +29,7 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
   const [showFilters, setShowFilters] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const { places, status, info, error, load, showDemo } = usePlaces(filters.search);
   const [mapReady, setMapReady] = useState(false);
   const mapRef = useRef<MapView>(null);
   const regionRef = useRef<Region | null>(null);
@@ -205,11 +204,15 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           <AppText size={16}>🔍</AppText>
           <TextInput
             value={filters.search}
-            onChangeText={(text) => setFilters({ ...filters, search: text })}
+            onChangeText={(text) => {
+              setFilters({ ...filters, search: text });
+              // searching shows the list: results from other towns would not be on the visible map
+              if (text.trim().length >= 2) setMode('list');
+            }}
             placeholder="Search by name, type or area"
             placeholderTextColor={colors.sub}
             accessibilityLabel="Search places"
-            accessibilityHint="Shows only the places whose name, type or area contains your words"
+            accessibilityHint="Searches all our checked places everywhere, not only this map area"
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"

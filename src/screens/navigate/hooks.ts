@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLACES } from '../../data/places';
-import { fetchCuratedPlaces } from '../../services/curatedPlaces';
+import { fetchCuratedPlaces, searchCuratedPlaces } from '../../services/curatedPlaces';
 import { mergePlaces } from '../../services/curatedLogic';
 import { PlacesFetchError, fetchNearbyPlaces, readCachedPlaces } from '../../services/placesApi';
 import { putPlaces } from '../../services/placeStore';
@@ -18,13 +18,49 @@ export type PlacesInfo = {
   curatedCount?: number;
 };
 
-/** Loads real places around a point. Falls back to the last saved list for that area if the server is down. */
-export function usePlaces() {
+/**
+ * Loads real places around a point. Falls back to the last saved list for that area if the server is down.
+ * The search text is answered worldwide from the curated places in Supabase, so the search bar also
+ * finds places that are not on the visible part of the map.
+ */
+export function usePlaces(search: string = '') {
   const [places, setPlaces] = useState<Place[]>([]);
+  const [searched, setSearched] = useState<Place[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [info, setInfo] = useState<PlacesInfo | null>(null);
   const [error, setError] = useState('');
   const req = useRef(0);
+
+  const query = search.trim().toLowerCase();
+
+  // Global search: runs 300 ms after the typing stops, so Supabase is not asked on every letter
+  useEffect(() => {
+    if (query.length < 2) {
+      setSearched((prev) => (prev.length ? [] : prev));
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(async () => {
+      const found = await searchCuratedPlaces(query);
+      if (alive) setSearched(found);
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  // While searching, the searched places join the loaded ones (duplicates removed)
+  const visible = useMemo(() => {
+    if (query.length < 2) return places;
+    const seen = new Set(places.map((p) => p.id));
+    return [...places, ...searched.filter((p) => !seen.has(p.id))];
+  }, [places, searched, query]);
+
+  // The session store must also know the searched places, so Detail and Route work for them
+  useEffect(() => {
+    if (query.length >= 2) putPlaces(visible);
+  }, [visible, query]);
 
   const load = useCallback(async (center: Coords, radius: number) => {
     const id = ++req.current;
@@ -80,7 +116,7 @@ export function usePlaces() {
     setStatus('ready');
   }, []);
 
-  return { places, status, info, error, load, showDemo };
+  return { places: visible, status, info, error, load, showDemo };
 }
 
 /** Recent visitor reports for some places. `reload(true)` asks again, e.g. after sending a report. */
