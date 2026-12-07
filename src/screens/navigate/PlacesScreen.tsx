@@ -89,7 +89,10 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
 
   // A new map is created each time the map view is shown again
   useEffect(() => {
-    if (mode !== 'map') setMapReady(false);
+    if (mode !== 'map') {
+      setMapReady(false);
+      lastFit.current = ''; // the new map must zoom to the search results again
+    }
   }, [mode]);
 
   const ids = useMemo(() => places.map((p) => p.id), [places]);
@@ -142,6 +145,28 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
     setSelectedId(p.id);
     mapRef.current?.animateToRegion({ latitude: p.lat, longitude: p.lng, ...PLACE_DELTA }, 400);
   }, []);
+
+  // Waze-like: while searching, the map zooms so that all results are on screen (single result: zoom onto it)
+  const fitKey = `${query}|${items.length}|${items[0]?.p.id ?? ''}`;
+  const lastFit = useRef('');
+  useEffect(() => {
+    if (mode !== 'map' || !mapReady || query.length < 2 || items.length === 0) return;
+    if (lastFit.current === fitKey) return;
+    lastFit.current = fitKey;
+    const coords = items.map(({ p }) => ({ latitude: p.lat, longitude: p.lng }));
+    if (coords.length === 1) {
+      mapRef.current?.animateToRegion(
+        { latitude: coords[0].latitude, longitude: coords[0].longitude, ...PLACE_DELTA },
+        400
+      );
+    } else {
+      mapRef.current?.fitToCoordinates(coords, {
+        edgePadding: { top: 120, right: 48, bottom: 240, left: 48 },
+        animated: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, mapReady, fitKey]);
 
   const backToMap = () => {
     setSelectedId(null);
@@ -221,15 +246,11 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           <AppText size={16}>🔍</AppText>
           <TextInput
             value={filters.search}
-            onChangeText={(text) => {
-              setFilters({ ...filters, search: text });
-              // searching shows the list: results from other towns would not be on the visible map
-              if (text.trim().length >= 2) setMode('list');
-            }}
+            onChangeText={(text) => setFilters({ ...filters, search: text })}
             placeholder="Search by name, type or area"
             placeholderTextColor={colors.sub}
             accessibilityLabel="Search places"
-            accessibilityHint="Searches all our checked places everywhere, not only this map area"
+            accessibilityHint="Searches all our checked places everywhere; the map zooms to the results"
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
