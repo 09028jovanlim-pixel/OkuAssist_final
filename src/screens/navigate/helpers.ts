@@ -12,7 +12,7 @@ export const DEFAULT_REGION = { latitude: 2.72, longitude: 102.05, latitudeDelta
 export const USER_REGION = { latitudeDelta: 0.02, longitudeDelta: 0.02 };
 export const PLACE_DELTA = { latitudeDelta: 0.01, longitudeDelta: 0.01 };
 /** The map draws at most this many pins, nearest and best first. The list shows all of them. */
-export const MAX_MARKERS = 60;
+export const MAX_MARKERS = 150;
 
 /** Straight-line distance in km (not a walking distance). */
 export function distanceKm(from: Coords, lat: number, lng: number): number {
