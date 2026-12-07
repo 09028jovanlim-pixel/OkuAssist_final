@@ -292,15 +292,18 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
           windowSize={7}
           contentContainerStyle={{ padding: 20, paddingTop: 4 }}
           ListHeaderComponent={
-            <PlacesStatus
-              status={status}
-              info={info}
-              error={error}
-              locState={locState}
-              canRetry={!!centerRef.current}
-              onRetry={retry}
-              onDemo={showDemo}
-            />
+            // while searching, the results speak for themselves: the status box only says where the unfiltered list came from
+            query ? null : (
+              <PlacesStatus
+                status={status}
+                info={info}
+                error={error}
+                locState={locState}
+                canRetry={!!centerRef.current}
+                onRetry={retry}
+                onDemo={showDemo}
+              />
+            )
           }
           ListEmptyComponent={
             status === 'ready' ? (
@@ -363,15 +366,17 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
               </>
             ) : (
               <>
-                <PlacesStatus
-                  status={status}
-                  info={info}
-                  error={error}
-                  locState={locState}
-                  canRetry={!!centerRef.current}
-                  onRetry={retry}
-                  onDemo={showDemo}
-                />
+                {!query && (
+                  <PlacesStatus
+                    status={status}
+                    info={info}
+                    error={error}
+                    locState={locState}
+                    canRetry={!!centerRef.current}
+                    onRetry={retry}
+                    onDemo={showDemo}
+                  />
+                )}
                 {markerItems.length < items.length && (
                   <AppText color="sub" size={13} style={{ marginBottom: 6 }}>
                     The map shows the first {MAX_MARKERS} places. Use the List to see all {items.length}.
