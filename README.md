@@ -57,116 +57,65 @@ The server repository has its own test suite (`python -m unittest discover -s te
 ## APP Structure
 
 ```OkuAssist/
+
+    ├── supabase/
+    │   ├── schema.sql                  # Full database schema
+    │   └── migrations/
+    │       ├── 004_place_reports.sql   # Visitor reports table
+    │       ├── 006_osm_places_mirror.sql
+    │       │                            # OSM mirror table (server-only, service-role access)
+    │       ├── 007_curated_places_table.sql
+    │       │                            # Curated places table
+    │       ├── 007_curated_places_import.sql
+    │       │                            # Import 453 curated places
+    │       ├── 008_more_curated_places.sql
+    │       │                            # Import 500 additional places
+    │       ├── 009_oku_friendly_places.sql
+    │       │                            # Import 300 green-tick places
+    │       └── 010_more_green_places.sql
+    │                                    # Import 500 additional green-tick places
+    │
+    └── tests/                           # 28 unit tests
+        ├── Accessibility logic
+        ├── Curated places
+        ├── Chat places
+        └── Photo description
+
+
+OkuAssistServer/                         # FastAPI backend (deployed on Render)
 │
-├── Expo app/                         # React Native mobile application
-│   │
-│   ├── App.tsx                       # Entry point: authentication → onboarding → 5 tabs
-│   ├── app.json                      # Expo configuration (app name, package ID, EAS project ID)
-│   ├── eas.json                      # EAS build profiles (preview = APK, production = AAB)
-│   ├── babel.config.js
-│   ├── tsconfig.json
-│   ├── package.json                  # Project scripts and dependencies
-│   ├── .env                          # Environment variables (not committed)
-│   ├── .env.example                  # Example environment configuration
-│   ├── .gitignore
-│   ├── README.md
-│   │
-│   ├── src/
-│   │   ├── types.ts                  # Domain models: Disability, Feature, Place, RoutePrefs,
-│   │   │                             # Task, Alarm, Post, etc.
-│   │   ├── theme.ts                  # Light/dark and high-contrast themes, text scaling
-│   │   │
-│   │   ├── context/
-│   │   │   ├── AuthContext.tsx       # Supabase authentication and demo mode
-│   │   │   └── ProfileContext.tsx    # Profile, tasks, alarms and offline-first sync
-│   │   │
-│   │   ├── components/
-│   │   │   ├── ui.tsx                # Reusable UI components
-│   │   │   ├── TaskList.tsx          # Today's task list
-│   │   │   ├── RoutePrefsCard.tsx    # Accessible route preferences editor
-│   │   │   └── FeatureBadges.tsx     # Accessibility status indicators
-│   │   │
-│   │   ├── screens/
-│   │   │   ├── AuthScreen.tsx        # Login and registration
-│   │   │   ├── OnboardingScreen.tsx  # Disability, accessibility needs and display setup
-│   │   │   ├── HomeScreen.tsx        # Home navigation stack
-│   │   │   │   └── home/
-│   │   │   │       ├── HomeMenu.tsx
-│   │   │   │       ├── TodayScreen.tsx
-│   │   │   │       ├── AlarmsScreen.tsx
-│   │   │   │       ├── CalendarScreen.tsx
-│   │   │   │       ├── CommunityScreen.tsx
-│   │   │   │       ├── ProfileScreen.tsx
-│   │   │   │       └── types.ts
-│   │   │   │
-│   │   │   ├── NavigateScreen.tsx   # Accessible navigation
-│   │   │   │   └── navigate/
-│   │   │   │       ├── PlacesScreen.tsx
-│   │   │   │       ├── DetailScreen.tsx
-│   │   │   │       ├── RouteScreen.tsx
-│   │   │   │       ├── RouteSettingsScreen.tsx
-│   │   │   │       ├── ReportSheet.tsx
-│   │   │   │       ├── PlaceMarker.tsx
-│   │   │   │       ├── PlaceCard.tsx
-│   │   │   │       ├── FiltersPanel.tsx
-│   │   │   │       ├── Legend.tsx
-│   │   │   │       ├── usePlaces.ts
-│   │   │   │       ├── usePlaceReports.ts
-│   │   │   │       └── helpers/
-│   │   │   │
-│   │   │   ├── ChatScreen.tsx        # AI assistant chat with text-to-speech
-│   │   │   ├── VisualScreen.tsx      # Camera/gallery image descriptions using AI
-│   │   │   └── SettingsScreen.tsx    # Profile, display and data settings
-│   │   │
-│   │   ├── services/
-│   │   │   ├── supabase.ts           # Supabase client and session persistence
-│   │   │   ├── apiAuth.ts            # API URL and Bearer token handling
-│   │   │   ├── placesApi.ts          # Places API, validation and offline cache
-│   │   │   ├── curatedPlaces.ts      # Curated places from Supabase
-│   │   │   ├── curatedLogic.ts       # Curated places and OpenStreetMap merging
-│   │   │   ├── placeStore.ts         # Shared place state
-│   │   │   ├── routing.ts            # Accessible route requests
-│   │   │   ├── assistant.ts          # AI chat and image description API
-│   │   │   ├── chatPlaces.ts         # Places accessible to the AI assistant
-│   │   │   ├── reports.ts            # Visitor accessibility reports
-│   │   │   ├── reportLogic.ts        # Report counting and validation rules
-│   │   │   ├── accessibility.ts      # Accessibility verdict engine
-│   │   │   ├── community.ts          # Community feed
-│   │   │   ├── cloud.ts              # Supabase cloud operations
-│   │   │   ├── sync.ts               # Offline and online data synchronization
-│   │   │   └── alarms.ts             # Local notification scheduling
-│   │   │
-│   │   ├── data/
-│   │   │   └── places.ts             # Clearly labelled fictional demo places
-│   │   │
-│   │   └── utils/
-│   │       ├── date.ts
-│   │       ├── id.ts
-│   │       └── routePrefs.ts
-│   │
-│   ├── supabase/
-│   │   ├── schema.sql                # Main database schema
-│   │   └── migrations/
-│   │       ├── 004_place_reports.sql
-│   │       ├── 006_osm_places_mirror.sql
-│   │       ├── 007_curated_places_table.sql
-│   │       ├── 007_curated_places_import.sql
-│   │       ├── 008_more_curated_places.sql
-│   │       ├── 009_oku_friendly_places.sql
-│   │       └── 010_more_green_places.sql
-│   │
-│   └── tests/                        # 28 unit tests
-│       ├── accessibility logic
-│       ├── curated places
-│       ├── chat places
-│       └── photo description
+├── app/
+│   ├── main.py                          # API routes: /health, /chat, /describe,
+│   │                                    # /places, /route
+│   ├── config.py                        # Environment configuration (LLM, ORS,
+│   │                                    # Supabase keys and mirror settings)
+│   ├── auth.py                          # Supabase token verification
+│   ├── agent.py                         # AI agent loop and tool calling
+│   ├── tools.py                         # Safe tools available to the AI
+│   ├── prompt.py                        # AI instructions and safety rules
+│   │                                    # Cannot override accessibility.py
+│   ├── accessibility.py                 # Server-side accessibility verdict rules
+│   ├── places_data.py                   # Demo places
+│   ├── places_osm.py                    # Live OpenStreetMap places (Overpass,
+│   │                                    # retries and 6-hour cache)
+│   ├── places_mirror.py                 # Supabase mirror (read first, write back,
+│   │                                    # outage fallback)
+│   ├── refresh_mirror.py                # CLI: populate mirror for 24 areas
+│   ├── import_curated.py                # CLI: import curated places into Supabase
+│   ├── routing.py                       # OpenRouteService routing (wheelchair
+│   │                                    # profile, 100 km limit)
+│   ├── route_analysis.py                # Slope analysis, rest points and warnings
+│   ├── schemas.py                       # API request and response schemas
+│   ├── check_places.py                  # CLI: test Overpass server responses
+│   └── check_route.py                   # CLI: test routing locally
 │
-└── OkuAssistServer/                  # FastAPI backend
-    ├── AI chat and image description
-    ├── Accessible route generation
-    ├── Places API
-    ├── OpenStreetMap data mirror
-    └── Place import and management scripts```
+├── tests/                               # 104 unit tests
+│
+├── requirements.txt                     # Python dependencies
+├── DEPLOY.md                            # Render deployment instructions
+├── README.md                            # Backend documentation
+
+```
 
     schema.sql
     migrations/           004_place_reports, 006_osm_places_mirror,
