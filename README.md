@@ -1,6 +1,7 @@
 # OKU Assist
 
-A mobile app that helps people with disabilities (OKU — *Orang Kurang Upaya*, the Malaysian term) find and reach accessible places.
+An ANDROID mobile app that helps people with disabilities (OKU — *Orang Kurang Upaya*, the Malaysian term) find and reach accessible places.
+THE APP ONLY RUNS IN ANDROID
 
 Built with Expo / React Native / TypeScript, with a FastAPI server and Supabase backend.
 
