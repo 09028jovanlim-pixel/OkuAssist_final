@@ -396,7 +396,6 @@ export default function PlacesScreen({ navigation }: NativeStackScreenProps<NavS
                   load(centre, filters.radius);
                 }
               }}
-              onPress={() => setSelectedId(null)}
             >
               <Camera ref={cameraRef} initialViewState={{ center: initialCenter.current, zoom: DEFAULT_ZOOM }} />
               <UserLocation />

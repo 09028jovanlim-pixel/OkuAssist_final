@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Marker } from '@maplibre/maplibre-react-native';
 import { AppText } from '../../components/ui';
 import { useTheme } from '../../context/ProfileContext';
@@ -23,7 +23,11 @@ export const PlaceMarker = React.memo(function PlaceMarker({
   const size = selected ? 48 : 40;
   return (
     <Marker id={place.id} lngLat={[place.lng, place.lat]} anchor="center" onPress={onPress}>
-      <View
+      {/* The pin itself is pressable: on Android the marker's own press event is not reliable,
+          but touches on the marker's view are. Both call the same onPress, so double calls are harmless. */}
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
         style={{
           width: size,
           height: size,
@@ -38,7 +42,7 @@ export const PlaceMarker = React.memo(function PlaceMarker({
         <AppText weight="700" size={20} style={{ color: highContrast ? '#000000' : '#FFFFFF' }}>
           {VERDICT_TEXT[verdict].icon}
         </AppText>
-      </View>
+      </Pressable>
     </Marker>
   );
 });
