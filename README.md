@@ -52,3 +52,124 @@ The server repository has its own test suite (`python -m unittest discover -s te
 
 - Place accessibility data is a mix of OpenStreetMap facts, curated entries and visitor reports; curated entries are estimates by building type and are meant to be confirmed by visitors.
 - A lift is never reported as "working" from map data alone, and a map edit date is never treated as a check date.
+
+## APP Structure
+
+```OkuAssist/
+│
+├── Expo app/                         # React Native mobile application
+│   │
+│   ├── App.tsx                       # Entry point: authentication → onboarding → 5 tabs
+│   ├── app.json                      # Expo configuration (app name, package ID, EAS project ID)
+│   ├── eas.json                      # EAS build profiles (preview = APK, production = AAB)
+│   ├── babel.config.js
+│   ├── tsconfig.json
+│   ├── package.json                  # Project scripts and dependencies
+│   ├── .env                          # Environment variables (not committed)
+│   ├── .env.example                  # Example environment configuration
+│   ├── .gitignore
+│   ├── README.md
+│   │
+│   ├── src/
+│   │   ├── types.ts                  # Domain models: Disability, Feature, Place, RoutePrefs,
+│   │   │                             # Task, Alarm, Post, etc.
+│   │   ├── theme.ts                  # Light/dark and high-contrast themes, text scaling
+│   │   │
+│   │   ├── context/
+│   │   │   ├── AuthContext.tsx       # Supabase authentication and demo mode
+│   │   │   └── ProfileContext.tsx    # Profile, tasks, alarms and offline-first sync
+│   │   │
+│   │   ├── components/
+│   │   │   ├── ui.tsx                # Reusable UI components
+│   │   │   ├── TaskList.tsx          # Today's task list
+│   │   │   ├── RoutePrefsCard.tsx    # Accessible route preferences editor
+│   │   │   └── FeatureBadges.tsx     # Accessibility status indicators
+│   │   │
+│   │   ├── screens/
+│   │   │   ├── AuthScreen.tsx        # Login and registration
+│   │   │   ├── OnboardingScreen.tsx  # Disability, accessibility needs and display setup
+│   │   │   ├── HomeScreen.tsx        # Home navigation stack
+│   │   │   │   └── home/
+│   │   │   │       ├── HomeMenu.tsx
+│   │   │   │       ├── TodayScreen.tsx
+│   │   │   │       ├── AlarmsScreen.tsx
+│   │   │   │       ├── CalendarScreen.tsx
+│   │   │   │       ├── CommunityScreen.tsx
+│   │   │   │       ├── ProfileScreen.tsx
+│   │   │   │       └── types.ts
+│   │   │   │
+│   │   │   ├── NavigateScreen.tsx   # Accessible navigation
+│   │   │   │   └── navigate/
+│   │   │   │       ├── PlacesScreen.tsx
+│   │   │   │       ├── DetailScreen.tsx
+│   │   │   │       ├── RouteScreen.tsx
+│   │   │   │       ├── RouteSettingsScreen.tsx
+│   │   │   │       ├── ReportSheet.tsx
+│   │   │   │       ├── PlaceMarker.tsx
+│   │   │   │       ├── PlaceCard.tsx
+│   │   │   │       ├── FiltersPanel.tsx
+│   │   │   │       ├── Legend.tsx
+│   │   │   │       ├── usePlaces.ts
+│   │   │   │       ├── usePlaceReports.ts
+│   │   │   │       └── helpers/
+│   │   │   │
+│   │   │   ├── ChatScreen.tsx        # AI assistant chat with text-to-speech
+│   │   │   ├── VisualScreen.tsx      # Camera/gallery image descriptions using AI
+│   │   │   └── SettingsScreen.tsx    # Profile, display and data settings
+│   │   │
+│   │   ├── services/
+│   │   │   ├── supabase.ts           # Supabase client and session persistence
+│   │   │   ├── apiAuth.ts            # API URL and Bearer token handling
+│   │   │   ├── placesApi.ts          # Places API, validation and offline cache
+│   │   │   ├── curatedPlaces.ts      # Curated places from Supabase
+│   │   │   ├── curatedLogic.ts       # Curated places and OpenStreetMap merging
+│   │   │   ├── placeStore.ts         # Shared place state
+│   │   │   ├── routing.ts            # Accessible route requests
+│   │   │   ├── assistant.ts          # AI chat and image description API
+│   │   │   ├── chatPlaces.ts         # Places accessible to the AI assistant
+│   │   │   ├── reports.ts            # Visitor accessibility reports
+│   │   │   ├── reportLogic.ts        # Report counting and validation rules
+│   │   │   ├── accessibility.ts      # Accessibility verdict engine
+│   │   │   ├── community.ts          # Community feed
+│   │   │   ├── cloud.ts              # Supabase cloud operations
+│   │   │   ├── sync.ts               # Offline and online data synchronization
+│   │   │   └── alarms.ts             # Local notification scheduling
+│   │   │
+│   │   ├── data/
+│   │   │   └── places.ts             # Clearly labelled fictional demo places
+│   │   │
+│   │   └── utils/
+│   │       ├── date.ts
+│   │       ├── id.ts
+│   │       └── routePrefs.ts
+│   │
+│   ├── supabase/
+│   │   ├── schema.sql                # Main database schema
+│   │   └── migrations/
+│   │       ├── 004_place_reports.sql
+│   │       ├── 006_osm_places_mirror.sql
+│   │       ├── 007_curated_places_table.sql
+│   │       ├── 007_curated_places_import.sql
+│   │       ├── 008_more_curated_places.sql
+│   │       ├── 009_oku_friendly_places.sql
+│   │       └── 010_more_green_places.sql
+│   │
+│   └── tests/                        # 28 unit tests
+│       ├── accessibility logic
+│       ├── curated places
+│       ├── chat places
+│       └── photo description
+│
+└── OkuAssistServer/                  # FastAPI backend
+    ├── AI chat and image description
+    ├── Accessible route generation
+    ├── Places API
+    ├── OpenStreetMap data mirror
+    └── Place import and management scripts```
+
+    schema.sql
+    migrations/           004_place_reports, 006_osm_places_mirror,
+                          007_curated_places_table + import, 008_more_curated_places,
+                          009_oku_friendly_places, 010_more_green_places
+
+  tests/                  28 unit tests 
